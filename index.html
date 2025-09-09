@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Memory Match</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 15px #00f3ff, 0 0 25px #00f3ff;
+            animation: pulse 2s infinite;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+        
+        .info-box {
+            background: rgba(0, 20, 30, 0.7);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid #00f3ff;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            perspective: 1000px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            height: 120px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card-front {
+            background: linear-gradient(135deg, #00deff, #0072ff);
+            transform: rotateY(180deg);
+            font-size: 2.5rem;
+            color: #0f2027;
+        }
+        
+        .card-back {
+            background: linear-gradient(135deg, #0f2027, #203a43);
+            border: 2px solid #00f3ff;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+        
+        .card-back::before {
+            content: "";
+            position: absolute;
+            width: 60%;
+            height: 60%;
+            background: rgba(0, 243, 255, 0.1);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #00deff, #0072ff);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            color: #0f2027;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 0 10px;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.8);
+        }
+        
+        .win-message {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 32, 39, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+        
+        .win-message.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .win-content {
+            background: linear-gradient(135deg, #0f2027, #203a43);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid #00f3ff;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.5s;
+        }
+        
+        .win-message.show .win-content {
+            transform: scale(1);
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #00f3ff;
+            opacity: 0;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        
+        @keyframes flip {
+            0% { transform: rotateY(0); }
+            50% { transform: rotateY(90deg); }
+            100% { transform: rotateY(180deg); }
+        }
+        
+        @media (max-width: 600px) {
+            .game-board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .card {
+                height: 100px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Neon Memory Match</h1>
+
+        <h3 class="subtitle">Author: Akmalov Bositxon</h3>
+        
+        
+        <div class="game-info">
+            <div class="info-box">
+                <p>Moves: <span id="moves">0</span></p>
+            </div>
+            <div class="info-box">
+                <p>Time: <span id="time">0</span>s</p>
+            </div>
+            <div class="info-box">
+                <p>Pairs: <span id="pairs">0</span>/8</p>
+            </div>
+        </div>
+        
+        <div class="game-board" id="game-board">
+            <!-- Cards will be generated by JavaScript -->
+        </div>
+        
+        <div class="controls">
+            <button id="reset-btn"><i class="fas fa-sync"></i> Reset Game</button>
+            <button id="hint-btn"><i class="fas fa-lightbulb"></i> Hint</button>
+        </div>
+    </div>
+    
+     
+    
+    <div class="win-message" id="win-message">
+        <div class="win-content">
+            <h2>Congratulations!</h2>
+            <p>You've matched all pairs in <span id="final-moves"></span> moves and <span id="final-time"></span> seconds!</p>
+            <button id="play-again"><i class="fas fa-play"></i> Play Again</button>
+        </div>
+    </div>
+    
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Game elements
+            const gameBoard = document.getElementById('game-board');
+            const movesElement = document.getElementById('moves');
+            const timeElement = document.getElementById('time');
+            const pairsElement = document.getElementById('pairs');
+            const resetBtn = document.getElementById('reset-btn');
+            const hintBtn = document.getElementById('hint-btn');
+            const winMessage = document.getElementById('win-message');
+            const finalMoves = document.getElementById('final-moves');
+            const finalTime = document.getElementById('final-time');
+            const playAgainBtn = document.getElementById('play-again');
+            
+            // Game state
+            let moves = 0;
+            let pairsFound = 0;
+            let timer = 0;
+            let timerInterval;
+            let firstCard = null;
+            let secondCard = null;
+            let lockBoard = false;
+            let cardValues = [];
+            
+            // Icons for cards (Font Awesome)
+            const icons = [
+                'fa-rocket', 'fa-atom', 'fa-microchip', 'fa-globe',
+                'fa-robot', 'fa-meteor', 'fa-satellite', 'fa-android'
+            ];
+            
+            // Initialize game
+            function initGame() {
+                // Reset game state
+                moves = 0;
+                pairsFound = 0;
+                timer = 0;
+                movesElement.textContent = moves;
+                pairsElement.textContent = pairsFound;
+                timeElement.textContent = timer;
+                
+                // Clear the game board
+                gameBoard.innerHTML = '';
+                
+                // Stop any existing timer
+                clearInterval(timerInterval);
+                
+                // Hide win message
+                winMessage.classList.remove('show');
+                
+                // Create card values (pairs)
+                cardValues = [...icons, ...icons];
+                
+                // Shuffle cards
+                shuffleCards();
+                
+                // Create card elements
+                cardValues.forEach((value, index) => {
+                    const card = document.createElement('div');
+                    card.classList.add('card');
+                    card.dataset.value = value;
+                    
+                    const cardFront = document.createElement('div');
+                    cardFront.classList.add('card-front');
+                    const icon = document.createElement('i');
+                    icon.classList.add('fas', value);
+                    cardFront.appendChild(icon);
+                    
+                    const cardBack = document.createElement('div');
+                    cardBack.classList.add('card-back');
+                    
+                    card.appendChild(cardFront);
+                    card.appendChild(cardBack);
+                    
+                    card.addEventListener('click', flipCard);
+                    gameBoard.appendChild(card);
+                });
+                
+                // Start timer
+                startTimer();
+            }
+            
+            // Shuffle the cards
+            function shuffleCards() {
+                for (let i = cardValues.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [cardValues[i], cardValues[j]] = [cardValues[j], cardValues[i]];
+                }
+            }
+            
+            // Start the game timer
+            function startTimer() {
+                timerInterval = setInterval(() => {
+                    timer++;
+                    timeElement.textContent = timer;
+                }, 1000);
+            }
+            
+            // Flip card function
+            function flipCard() {
+                if (lockBoard) return;
+                if (this === firstCard) return;
+                
+                this.classList.add('flipped');
+                
+                if (!firstCard) {
+                    // First card flipped
+                    firstCard = this;
+                    return;
+                }
+                
+                // Second card flipped
+                secondCard = this;
+                moves++;
+                movesElement.textContent = moves;
+                
+                checkForMatch();
+            }
+            
+            // Check if the two flipped cards match
+            function checkForMatch() {
+                lockBoard = true;
+                
+                const isMatch = firstCard.dataset.value === secondCard.dataset.value;
+                
+                if (isMatch) {
+                    disableCards();
+                    pairsFound++;
+                    pairsElement.textContent = pairsFound;
+                    
+                    if (pairsFound === icons.length) {
+                        endGame();
+                    }
+                } else {
+                    unflipCards();
+                }
+            }
+            
+            // Disable matched cards
+            function disableCards() {
+                firstCard.removeEventListener('click', flipCard);
+                secondCard.removeEventListener('click', flipCard);
+                
+                // Add match animation
+                firstCard.style.transform = 'rotateY(180deg) scale(0.9)';
+                secondCard.style.transform = 'rotateY(180deg) scale(0.9)';
+                
+                resetBoard();
+            }
+            
+            // Unflip non-matching cards
+            function unflipCards() {
+                setTimeout(() => {
+                    firstCard.classList.remove('flipped');
+                    secondCard.classList.remove('flipped');
+                    
+                    resetBoard();
+                }, 1000);
+            }
+            
+            // Reset board after each turn
+            function resetBoard() {
+                [firstCard, secondCard, lockBoard] = [null, null, false];
+            }
+            
+            // End the game
+            function endGame() {
+                clearInterval(timerInterval);
+                
+                // Create confetti effect
+                createConfetti();
+                
+                // Show win message after a short delay
+                setTimeout(() => {
+                    finalMoves.textContent = moves;
+                    finalTime.textContent = timer;
+                    winMessage.classList.add('show');
+                }, 1000);
+            }
+            
+            // Create confetti effect
+            function createConfetti() {
+                const colors = ['#00f3ff', '#ff00ff', '#ffff00', '#00ff00'];
+                
+                for (let i = 0; i < 100; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.classList.add('confetti');
+                    
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.background = color;
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    
+                    document.body.appendChild(confetti);
+                    
+                    // Animate confetti
+                    setTimeout(() => {
+                        confetti.style.transition = 'all 1s';
+                        confetti.style.opacity = '1';
+                        confetti.style.transform = `translateY(${Math.random() * 100}vh) translateX(${Math.random() * 100 - 50}vw) rotate(${Math.random() * 720}deg)`;
+                        
+                        // Remove confetti after animation
+                        setTimeout(() => {
+                            confetti.remove();
+                        }, 1000);
+                    }, 10);
+                }
+            }
+            
+            // Hint functionality
+            function showHint() {
+                if (lockBoard) return;
+                
+                // Find all unmatched cards
+                const unmatchedCards = Array.from(document.querySelectorAll('.card:not(.flipped)'));
+                
+                if (unmatchedCards.length < 2) return;
+                
+                // Find a matching pair
+                const values = {};
+                let matchFound = false;
+                
+                for (const card of unmatchedCards) {
+                    const value = card.dataset.value;
+                    
+                    if (values[value]) {
+                        // Highlight matching pair
+                        values[value].style.boxShadow = '0 0 25px #ff00ff';
+                        card.style.boxShadow = '0 0 25px #ff00ff';
+                        
+                        setTimeout(() => {
+                            values[value].style.boxShadow = '';
+                            card.style.boxShadow = '';
+                        }, 1000);
+                        
+                        matchFound = true;
+                        break;
+                    } else {
+                        values[value] = card;
+                    }
+                }
+                
+                if (!matchFound) {
+                    alert('No matches available to hint!');
+                }
+            }
+            
+            // Event listeners
+            resetBtn.addEventListener('click', initGame);
+            hintBtn.addEventListener('click', showHint);
+            playAgainBtn.addEventListener('click', initGame);
+            
+            // Start the game
+            initGame();
+        });
+    </script>
+    
+</body>
+</html>
